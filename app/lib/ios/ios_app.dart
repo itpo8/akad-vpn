@@ -1,3 +1,4 @@
+// ignore_for_file: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -239,7 +240,7 @@ class _DemoState extends State<AkadInvestorDemo> {
         ListView.separated(
           padding: const EdgeInsets.fromLTRB(21, 6, 21, 22),
           itemCount: results.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 9),
+          separatorBuilder: (context, index) => const SizedBox(height: 9),
           itemBuilder: (_, i) => _node(results[i]))),
     ]);
   }
@@ -271,8 +272,7 @@ class _DemoState extends State<AkadInvestorDemo> {
                 Text(persian ? n.fa : n.en,
                   style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
-                Text(n.country + '  ·  ' + n.tier + '  ·  ' +
-                  n.ping.toString() + ' ms*',
+                Text('${n.country}  ·  ${n.tier}  ·  ${n.ping} ms*',
                   textDirection: TextDirection.ltr,
                   style: const TextStyle(fontFamily: 'Inter',
                     fontSize: 10, color: muted)),
