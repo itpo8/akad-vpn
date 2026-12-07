@@ -1,0 +1,59 @@
+name: Build private iOS VPN (unsigned)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/ios/**'
+      - 'app/lib/ios/**'
+      - 'core/**'
+      - 'scripts/setup-ios-packet-tunnel.rb'
+      - '.github/workflows/ios-private-vpn.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  private-ios:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+      - name: Build Go core for iPhone
+        working-directory: core
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile
+          go install golang.org/x/mobile/cmd/gobind
+          "$(go env GOPATH)/bin/gomobile" init
+          mkdir -p ../build/ios
+          "$(go env GOPATH)/bin/gomobile" bind -target=ios -o ../build/ios/AkadCore.xcframework ./mobile
+      - name: Configure Packet Tunnel extension with Go core
+        run: |
+          gem install --user-install xcodeproj --no-document
+          AKAD_LINK_IOS_CORE=1 ruby scripts/setup-ios-packet-tunnel.rb
+      - name: Build private iOS diagnostics (unsigned)
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign --dart-define=AKAD_PRIVATE_VPN=true
+      - name: Package unsigned private VPN build
+        run: |
+          mkdir -p build/ios-private/Payload
+          cp -R app/build/ios/iphoneos/Runner.app build/ios-private/Payload/Runner.app
+          cd build/ios-private
+          zip -qry AkadVPN-Private-iOS-unsigned-NOT-FUNCTIONAL.ipa Payload
+      - name: Upload diagnostics build for eligible development signing
+        uses: actions/upload-artifact@v4
+        with:
+          name: AkadVPN-private-iOS-unsigned-NOT-FUNCTIONAL
+          path: build/ios-private/AkadVPN-Private-iOS-unsigned-NOT-FUNCTIONAL.ipa
+          if-no-files-found: error
