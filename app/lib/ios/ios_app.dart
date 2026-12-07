@@ -9,6 +9,7 @@ Future<void> runIOS() async {
   runApp(const AkadInvestorDemo());
 }
 
+const bool privateVPNBuild = bool.fromEnvironment('AKAD_PRIVATE_VPN', defaultValue: false);
 const bg = Color(0xFF07152C);
 const panel = Color(0xFF102749);
 const cyan = Color(0xFF4DDEEF);
@@ -39,6 +40,33 @@ class AkadInvestorDemo extends StatefulWidget {
 }
 
 class _DemoState extends State<AkadInvestorDemo> {
+  static const _vpn = MethodChannel('akad_vpn/ios');
+  String vpnStatus = 'disconnected';
+  bool vpnConfigured = false;
+  String? vpnError;
+
+  Future<void> vpnAction(String method) async {
+    try {
+      final result = await _vpn.invokeMapMethod<String, dynamic>(method);
+      if (!mounted) return;
+      if (method == 'status') {
+        setState(() {
+          vpnStatus = result?['status'] as String? ?? 'unknown';
+          vpnConfigured = result?['configured'] == true;
+          vpnError = null;
+        });
+      } else {
+        await vpnAction('status');
+      }
+    } on PlatformException catch (error) {
+      if (!mounted) return;
+      setState(() => vpnError = error.message ?? error.code);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => vpnError = error.toString());
+    }
+  }
+
   int tab = 0, selected = 0;
   bool persian = true, favoritesOnly = false, autoConnect = false;
   bool killSwitch = true, notifications = true;
@@ -384,6 +412,34 @@ class _DemoState extends State<AkadInvestorDemo> {
           (v) => setState(() => killSwitch = v)),
       ]),
       const SizedBox(height: 18),
+      if (privateVPNBuild) ...[
+        _section(t('تنظیم خصوصی VPN', 'Private VPN setup')),
+        const SizedBox(height: 10),
+        Container(padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: panel,
+            borderRadius: BorderRadius.circular(20)),
+          child: Column(children: [
+            _line(Icons.vpn_key_outlined, t('وضعیت سیستم', 'System status'), vpnStatus),
+            _line(Icons.verified_user_outlined, t('پروفایل نصب', 'Provisioned profile'),
+              vpnConfigured ? t('ثبت شده', 'Configured') : t('ثبت نشده', 'Not configured')),
+            const SizedBox(height: 8),
+            _primary(t('ساخت پروفایل VPN', 'Configure VPN'),
+              Icons.add_circle_outline, () => vpnAction('prepare')),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(onPressed: () => vpnAction('status'),
+              icon: const Icon(Icons.refresh), label: Text(t('بررسی وضعیت', 'Refresh status'))),
+            const SizedBox(height: 7),
+            if (vpnError != null) Text(vpnError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
+          ])),
+        const SizedBox(height: 12),
+        _note(t('این یک بیلد توسعه‌ای است. موتور انتقال بسته‌ها هنوز آماده نیست '
+          'و اتصال واقعی نباید فعال تلقی شود.',
+          'Development build only. Packet forwarding is incomplete; '
+          'a configured profile is NOT an active VPN connection.')),
+        const SizedBox(height: 18),
+      ],
       _section(t('درباره', 'About')),
       const SizedBox(height: 10),
       _settingsCard([
