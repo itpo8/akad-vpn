@@ -1,0 +1,47 @@
+name: Verify experimental iOS packet adapter
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/ios/**'
+      - 'core/**'
+      - 'scripts/setup-ios-tun2socks.rb'
+      - '.github/workflows/ios-tun2socks-experiment.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  adapter:
+    runs-on: macos-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+      - name: Build mobile Go core
+        working-directory: core
+        run: |
+          go install golang.org/x/mobile/cmd/gomobile
+          go install golang.org/x/mobile/cmd/gobind
+          "$(go env GOPATH)/bin/gomobile" init
+          mkdir -p ../build/ios
+          "$(go env GOPATH)/bin/gomobile" bind -target=ios -o ../build/ios/AkadCore.xcframework ./mobile
+      - name: Add Packet Tunnel and Tun2SocksKit package
+        run: |
+          gem install --user-install xcodeproj --no-document
+          AKAD_LINK_IOS_CORE=1 ruby scripts/setup-ios-packet-tunnel.rb
+          ruby scripts/setup-ios-tun2socks.rb
+      - name: Build experimental unsigned app and extension
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign --dart-define=AKAD_PRIVATE_VPN=true
