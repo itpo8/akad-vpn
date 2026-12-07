@@ -38,6 +38,29 @@ enum AkadCoreBinding {
     if let coreError { throw coreError }
   }
 
+  /// Start the proxy backend after it has a protected data folder.
+  /// Calling this alone does not establish an iOS VPN route.
+  static func requestConnection() {
+    MobileConnect()
+  }
+
+  /// Creates the authenticated local SOCKS5 configuration used by
+  /// hev-socks5-tunnel. Must be called after the Go daemon starts.
+  static func tunnelConfig(mtu: Int32) throws -> String {
+    var coreError: NSError?
+    let path = MobileTunConfig(mtu, &coreError)
+    if let coreError { throw coreError }
+    guard let path, !path.isEmpty else {
+      throw NSError(domain: "com.akadweb.akadvpn.core", code: 3,
+        userInfo: [NSLocalizedDescriptionKey: "Core did not create a tun2socks config."])
+    }
+    return path
+  }
+
+  static func stopTunnelListener() {
+    MobileStopTun()
+  }
+
   static func stop() {
     MobileStop()
   }
