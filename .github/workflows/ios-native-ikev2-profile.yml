@@ -1,0 +1,34 @@
+name: Verify free iOS IKEv2 profile generator
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/*ios-ikev2-profile.py'
+      - '.github/workflows/ios-native-ikev2-profile.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Validate profile generator
+        run: python scripts/test-ios-ikev2-profile.py
+      - name: Verify generated profile parses and contains no password
+        run: |
+          python scripts/create-ios-ikev2-profile.py --server vpn.example.com --remote-id vpn.example.com --username test-only --output /tmp/AkadVPN-Private.mobileconfig
+          python - <<'PY'
+          import plistlib
+          with open('/tmp/AkadVPN-Private.mobileconfig', 'rb') as stream:
+              root = plistlib.load(stream)
+          assert root['PayloadContent'][0]['VPNType'] == 'IKEv2'
+          assert b'AuthPassword' not in open('/tmp/AkadVPN-Private.mobileconfig', 'rb').read()
+          print('Valid secret-free mobileconfig')
+          PY
