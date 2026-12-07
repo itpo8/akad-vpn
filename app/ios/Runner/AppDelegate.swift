@@ -77,7 +77,8 @@ private final class AkadVPNiOSBridge: NSObject {
         }
       }
 
-    case "prepare":
+    case "prepare", "prepareExperimental":
+      let experimental = call.method == "prepareExperimental"
       // This operation requires a provisioning profile with Network Extension
       // capability. A free UI-demo signature is not sufficient.
       vpnManager { existing, loadError in
@@ -89,9 +90,12 @@ private final class AkadVPNiOSBridge: NSObject {
         let config = NETunnelProviderProtocol()
         config.providerBundleIdentifier = Self.providerID
         config.serverAddress = "AkadVPN Private"
-        config.providerConfiguration = ["version": 1]
+        config.providerConfiguration = [
+          "version": 1,
+          "experimentalTun": experimental
+        ]
         manager.protocolConfiguration = config
-        manager.localizedDescription = "AkadVPN"
+        manager.localizedDescription = experimental ? "AkadVPN Experimental" : "AkadVPN"
         manager.isEnabled = true
         manager.saveToPreferences { saveError in
           if let saveError = saveError {
@@ -103,7 +107,7 @@ private final class AkadVPNiOSBridge: NSObject {
               if let reloadError = reloadError {
                 result(self.failure("VPN_RELOAD", reloadError))
               } else {
-                result(["configured": true, "engineReady": false])
+                result(["configured": true, "experimentalTun": experimental, "engineReady": false])
               }
             }
           }
