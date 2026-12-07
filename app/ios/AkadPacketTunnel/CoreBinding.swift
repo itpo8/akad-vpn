@@ -50,7 +50,7 @@ enum AkadCoreBinding {
     var coreError: NSError?
     let path = MobileTunConfig(mtu, &coreError)
     if let coreError { throw coreError }
-    guard let path, !path.isEmpty else {
+    guard !path.isEmpty else {
       throw NSError(domain: "com.akadweb.akadvpn.core", code: 3,
         userInfo: [NSLocalizedDescriptionKey: "Core did not create a tun2socks config."])
     }
