@@ -10,7 +10,7 @@ abort('Run setup-ios-packet-tunnel.rb first') unless extension
 
 url = 'https://github.com/EbrahimTahernejad/Tun2SocksKit.git'
 package = project.root_object.package_references.find do |reference|
-  reference.repositoryURL == url
+  reference.is_a?(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference) && reference.repositoryURL == url
 end
 unless package
   package = project.new(Xcodeproj::Project::Object::XCRemoteSwiftPackageReference)
