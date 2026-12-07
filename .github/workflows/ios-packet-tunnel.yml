@@ -43,6 +43,7 @@ jobs:
         run: |
           gem install --user-install xcodeproj --no-document
           AKAD_LINK_IOS_CORE=1 ruby scripts/setup-ios-packet-tunnel.rb
+          if [ -f scripts/setup-ios-tun2socks.rb ]; then ruby scripts/setup-ios-tun2socks.rb; fi
       - name: Flutter packages
         working-directory: app
         run: flutter pub get
