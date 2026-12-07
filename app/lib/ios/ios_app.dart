@@ -426,6 +426,23 @@ class _DemoState extends State<AkadInvestorDemo> {
             _primary(t('ساخت پروفایل VPN', 'Configure VPN'),
               Icons.add_circle_outline, () => vpnAction('prepare')),
             const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => vpnAction('prepareExperimental'),
+              icon: const Icon(Icons.science_outlined),
+              label: Text(t('ثبت پروفایل آزمایشی تونل', 'Configure experimental tunnel'))),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(
+                onPressed: () => vpnAction('connect'),
+                icon: const Icon(Icons.power_settings_new),
+                label: Text(t('شروع آزمایش', 'Start test')))),
+              const SizedBox(width: 8),
+              Expanded(child: OutlinedButton.icon(
+                onPressed: () => vpnAction('disconnect'),
+                icon: const Icon(Icons.stop_circle_outlined),
+                label: Text(t('قطع', 'Stop')))),
+            ]),
+            const SizedBox(height: 8),
             OutlinedButton.icon(onPressed: () => vpnAction('status'),
               icon: const Icon(Icons.refresh), label: Text(t('بررسی وضعیت', 'Refresh status'))),
             const SizedBox(height: 7),
@@ -434,10 +451,12 @@ class _DemoState extends State<AkadInvestorDemo> {
               style: const TextStyle(color: Colors.orangeAccent, fontSize: 11)),
           ])),
         const SizedBox(height: 12),
-        _note(t('این یک بیلد توسعه‌ای است. موتور انتقال بسته‌ها هنوز آماده نیست '
-          'و اتصال واقعی نباید فعال تلقی شود.',
-          'Development build only. Packet forwarding is incomplete; '
-          'a configured profile is NOT an active VPN connection.')),
+        _note(t('هشدار: تونل آزمایشی هنوز روی آیفون تست نشده است. '
+          'امکان قطع شدن اینترنت و حلقه ترافیک وجود دارد. فقط برای آزمون '
+          'روی دستگاه شخصی دارای مجوز Network Extension استفاده کن.',
+          'Warning: the experimental tunnel has not been tested on-device. '
+          'Internet loss and routing loops are possible. Only use on a '
+          'test device provisioned for Network Extension.')),
         const SizedBox(height: 18),
       ],
       _section(t('درباره', 'About')),
