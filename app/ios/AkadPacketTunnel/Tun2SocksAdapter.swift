@@ -42,6 +42,12 @@ final class AkadTun2SocksAdapter {
     }
   }
 
+  var isRunning: Bool {
+    lock.lock()
+    defer { lock.unlock() }
+    return running
+  }
+
   func stop() {
     lock.lock()
     let wasRunning = running
