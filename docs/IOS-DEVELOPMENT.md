@@ -1,28 +1,33 @@
-# AkadVPN for iOS — development status
+# AkadVPN iOS — private VPN build status
 
-This branch contains the generated Flutter iOS host project. It is **not yet a working iOS VPN**.
+AkadVPN is a private iOS development project, **not an operational VPN yet**. No App Store publication is required for private testing, but Apple's Network Extension entitlement must still be present in the provisioning profile for a packet tunnel to run.
 
-## Verified starting point
+## Implemented and compiled
 
-- iOS Xcode host project generated from the existing Flutter app (Flutter 3.50.0).
-- Bundle namespace: `com.akadweb`; display name: `AkadVPN`.
-- A macOS GitHub Actions job runs `flutter build ios --release --no-codesign` to identify host and plugin integration failures.
-- The Android and desktop core cannot be launched unchanged on iOS. `app/lib/main.dart` must receive an iOS-specific bootstrap.
+- Flutter iOS investor demo, separate from the operational VPN target
+- Native `NEPacketTunnelProvider` extension target, App Group and entitlements
+- Go mobile core compiled as an iOS XCFramework and linked to the extension
+- Swift Go-core lifecycle bridge (`MobileStart`, `MobileStop`, `MobileRunning`)
+- Native `NETunnelProviderManager` provisioning and OS status/start/stop requests
+- Opt-in diagnostics page (`--dart-define=AKAD_PRIVATE_VPN=true`)
+- An unsigned private VPN build pipeline (`.github/workflows/ios-private-vpn.yml`) containing the actual extension; it is **not signable with arbitrary self-issued certificates** on an ordinary non-jailbroken iPhone
 
-## Required implementation work
+## Required before declaring a functioning VPN
 
-1. **Packet Tunnel Provider extension.** Create an Xcode extension target with `NEPacketTunnelProvider`, its Info.plist, entitlements and an App Group for safe app/extension coordination.
-2. **Core integration.** Provide an iOS-compatible build of the Go tunnel engine (e.g. `gomobile bind` or an equivalent static library), then attach it to the packet tunnel flow. Neither the Android MethodChannel service nor desktop executable/service launching is usable on iOS.
-3. **Flutter bridge.** Add a dedicated iOS platform API for VPN permission, connection start/stop, status, diagnostics, and persisted settings. Route `main.dart` through that adapter.
-4. **Network routing.** Configure IP routes, DNS, MTU, and packet flow with `NEPacketTunnelNetworkSettings` and test real traffic, reconnects, sleep/wake, and IPv4/IPv6 on a physical device.
-5. **Branding.** Use the existing Akad Web icon and the unchanged transparent white in-app mark; generate the iOS AppIcon from the original supplied asset.
-6. **Signing and installation.** Add a paid Apple Developer Program team, provisioning for both app and extension, and the Network Extensions capability. Store certificates/profiles in GitHub Actions secrets; do not commit them.
+1. **Packet ingress/egress:** Implement a bidirectional packet adapter between Apple's `NEPacketTunnelFlow.readPackets/writePackets` and an iOS-compatible tun2socks engine. The Android path uses hev-socks5-tunnel on a TUN file descriptor; that cannot simply be substituted with Apple's packetFlow.
+2. **Protected upstream:** Ensure the Go proxy core's outbound sockets do not traverse the same VPN route (no infinite loop). Design and test routing/exclusion for real device operation.
+3. **Routes and DNS:** Apply `NEPacketTunnelNetworkSettings` only after a working packet adapter and proxy route exist; test IPv4 and IPv6, DNS, MTU, sleep/wake, and failure recovery.
+4. **Connection lifecycle:** Start the engine after native profile authorization, verify actual end-to-end traffic, and shut down safely. Currently the provider returns a failure from `startTunnel` and this is intentional.
+5. **Apple-issued provisioning:** Sign both Runner and the Packet Tunnel extension with profiles carrying their respective registered identifiers, App Group and Network Extension capabilities. Personal Team free certificates typically do not include the needed packet-tunnel-provider entitlement.
 
-## Important restrictions
+## Private signing and installation
 
-- A Personal Team (free Apple Account) generally cannot sign the Network Extensions entitlement required for a functioning packet tunnel.
-- An unsigned simulator/device build proves compilation only; it is not an installable or usable VPN.
-- GitHub Actions macOS can perform builds without the user's Windows PC needing a local Mac, but physical-device installation still needs Apple-authorized provisioning.
-- No iOS release should be advertised before physical-device tunnel traffic testing and code-signing verification.
+Private means **no App Store listing is necessary**. It does **not** eliminate Apple's entitlements or provisioning requirements. A regular Sideloadly/Apple ID UI demo may install, but a working `NEPacketTunnelProvider` is not guaranteed to sign or launch using that method.
 
-References: [Apple Packet Tunnel Provider](https://developer.apple.com/documentation/NetworkExtension/NEPacketTunnelProvider), [Flutter iOS deployment](https://docs.flutter.dev/deployment/ios).
+Check the final signed entitlements with `codesign -d --entitlements :- <binary>` and verify `com.apple.developer.networking.networkextension` includes `packet-tunnel-provider` on both eligible targets. Never commit signing keys, Apple IDs, passwords or provisioning files to this repository.
+
+## Safety
+
+Do not change the provider to report connected before verified packet flow. Incorrect route settings can black-hole the user's phone traffic.
+
+References: [Apple Packet Tunnel Provider](https://developer.apple.com/documentation/NetworkExtension/NEPacketTunnelProvider), [Apple Configuring Network Extensions](https://developer.apple.com/documentation/xcode/configuring-network-extensions), [Flutter iOS deployment](https://docs.flutter.dev/deployment/ios).
